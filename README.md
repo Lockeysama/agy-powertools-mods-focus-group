@@ -8,7 +8,7 @@
 
 ## 中文说明
 
-### 功能特性（v2.0.3）
+### 功能特性（v2.0.4）
 
 - **关联所有会话的「事项跟进」列表**：
   - 所有会话均拥有 `done` 状态：**新会话默认 `done: false`（自动显示在列表中）**；首次初始化基线时，**既有旧会话默认 `done: true`（隐藏）**。
@@ -16,7 +16,7 @@
   - 若从 v1 升级，原有「重点关注」列表中的会话会自动迁移为 `done: false, pinned: true` 并保留副标题备注。
 - **重点关注置顶 & Pinned Icon**：
   - 支持对任意会话执行「重点关注置顶 / 取消重点关注置顶」，置顶项固定排在列表顶部并显示 pinned 图钉图标。
-  - 列表默认按 **`pinned` 置顶优先 → `updatedAt` 更新时间倒序** 排列。
+  - 列表默认按 **`pinned` 置顶优先 → `createdAt` 创建时间倒序** 排列（会话收到回复时不再跳动）。
 - **等待他人处理状态**：
   - 新增 `waitingOther` 状态，在 pinned 图标后以琥珀色时钟图标展示；悬停条目在 `完成 (✓)` 按钮前提供一键切换按钮，右键菜单也可切换。
   - 标记为 `Done` 时会自动清除 `waitingOther`。
@@ -94,10 +94,10 @@ npm test
 
 An independently maintained Companion Mod for Antigravity 2.0 and [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools) that adds a standalone **Follow-Up List (`事项跟进`)** section in the sidebar linked to all conversations.
 
-### Highlights (v2.0.3)
+### Highlights (v2.0.4)
 
 - **Done state for every conversation**: New conversations default to `done: false` (shown automatically); pre-existing conversations default to `done: true` (hidden) via one-time baseline initialization; any non-archived conversation with a newer `updatedAt` automatically reopens to `done: false`.
-- **Focus pinning & sorting**: Pin any conversation to keep it at the top with a pin icon; items sort automatically by `pinned` first, then `updatedAt` descending.
+- **Focus pinning & sorting**: Pin any conversation to keep it at the top with a pin icon; both pinned and regular sections sort stably by `createdAt` descending (no jumping when conversations update).
 - **Waiting-on-others status**: Toggle a `waitingOther` clock badge displayed right after the pin icon via the hover button (placed right before Done) or context menu.
 - **Subtitle notes & auto-height**: The list expands automatically without internal scrolling. Add/edit notes via context menu or double-click. When a note exists, note/title typography swaps for quick scanning, left-aligns with the main title (excluding pin/waiting icons), truncates to a single line, and shows a full multi-line popover after hovering for 1 second.
 - **Live sync & native styling**: Samples native sidebar fonts, colors, sizes, and indentation, and syncs titles, `running`, `waiting`, `stopping`, and `unread` indicators in near real time.

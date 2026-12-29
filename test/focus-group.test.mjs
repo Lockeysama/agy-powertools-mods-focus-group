@@ -78,18 +78,18 @@ describe('createFocusGroupStore v2', () => {
       assert.equal(store.getRecord('new-2').done, false);
       assert.equal(store.getRecord('late-old').done, true);
 
-      // Sort order: pinned first, then updatedAt desc
+      // Sort order: pinned first, then createdAt desc
       assert.deepEqual(store.getState().items.map(i => i.id), ['keep-me', 'new-2', 'new-1']);
 
-      // Updating updatedAt on new-1 moves it above new-2 (still below pinned keep-me)
+      // Updating updatedAt on new-1 does NOT reorder it above new-2 (stable createdAt order)
       store.syncDirectory({ entries: [{ id: 'new-1', updatedAt: 5000 }] });
-      assert.deepEqual(store.getState().items.map(i => i.id), ['keep-me', 'new-1', 'new-2']);
+      assert.deepEqual(store.getState().items.map(i => i.id), ['keep-me', 'new-2', 'new-1']);
 
-      // Pinning an old/done conversation brings it to visible pinned top
+      // Pinning an old/done conversation brings it to visible pinned section sorted by createdAt desc
       store.setPinned('old-1', true, { updatedAt: 6000 });
       assert.equal(store.getRecord('old-1').done, false);
       assert.equal(store.getRecord('old-1').pinned, true);
-      assert.deepEqual(store.getState().items.map(i => i.id), ['old-1', 'keep-me', 'new-1', 'new-2']);
+      assert.deepEqual(store.getState().items.map(i => i.id), ['old-1', 'keep-me', 'new-2', 'new-1']);
 
       // Marking done hides item while preserving note and clearing waitingOther
       store.setNote('new-1', 'Follow up Friday');
@@ -124,9 +124,9 @@ describe('createFocusGroupStore v2', () => {
       store.syncDirectory({ entries: [{ id: 'old-reopened', title: 'Old Updated', createdAt: 1000, updatedAt: 9000 }] });
       assert.equal(store.getRecord('old-reopened').done, false);
 
-      // Reload persistence
+      // Reload persistence (pinned by createdAt desc: old-1=1000, keep-me=50; regular by createdAt desc: new-2=3500, new-1=2500, old-reopened=1000)
       const reloaded = createFocusGroupStore({ dataDir: dir });
-      assert.deepEqual(reloaded.getState().items.map(i => i.id), ['old-1', 'keep-me', 'old-reopened', 'new-1', 'new-2']);
+      assert.deepEqual(reloaded.getState().items.map(i => i.id), ['old-1', 'keep-me', 'new-2', 'new-1', 'old-reopened']);
       assert.equal(reloaded.getRecord('new-1').note, 'Follow up Friday');
 
       // clear() marks all visible items done=true
@@ -141,12 +141,12 @@ describe('createFocusGroupStore v2', () => {
     }
   });
 
-  it('sortFollowUpItems sorts pinned desc then updatedAt desc', () => {
+  it('sortFollowUpItems sorts pinned desc then createdAt desc', () => {
     const sorted = sortFollowUpItems([
-      { id: 'a', pinned: false, updatedAt: 300 },
-      { id: 'b', pinned: true, updatedAt: 100 },
-      { id: 'c', pinned: false, updatedAt: 500 },
-      { id: 'd', pinned: true, updatedAt: 200 }
+      { id: 'a', pinned: false, createdAt: 300, updatedAt: 999 },
+      { id: 'b', pinned: true, createdAt: 100, updatedAt: 999 },
+      { id: 'c', pinned: false, createdAt: 500, updatedAt: 100 },
+      { id: 'd', pinned: true, createdAt: 200, updatedAt: 100 }
     ]);
     assert.deepEqual(sorted.map(i => i.id), ['d', 'b', 'c', 'a']);
   });
@@ -794,15 +794,15 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(afterLink, origLink);
       assert.equal(afterLink.querySelector('.ptmod-focus-group-title').textContent, 'New Chat Renamed');
 
-      // Updating old-chat's updatedAtMs automatically reopens done=false and sorts it above new-chat
+      // Updating old-chat's updatedAtMs automatically reopens done=false while preserving stable createdAt order
       directoryById['old-chat'].updatedAtMs = 20000;
       storeListener();
       await new Promise(r => setTimeout(r, 120));
 
       const reopenedItems = doc.querySelectorAll('[data-testid="ptmod-focus-group-item"]');
       assert.equal(reopenedItems.length, 2);
-      assert.equal(reopenedItems[0].getAttribute('data-conversation-id'), 'old-chat');
-      assert.equal(reopenedItems[1].getAttribute('data-conversation-id'), 'new-chat');
+      assert.equal(reopenedItems[0].getAttribute('data-conversation-id'), 'new-chat');
+      assert.equal(reopenedItems[1].getAttribute('data-conversation-id'), 'old-chat');
 
       renderer.dispose();
     } finally {
