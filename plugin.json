@@ -1,0 +1,9 @@
+{
+  "name": "agy-powertools-mods-focus-group",
+  "displayName": "Follow-Up List for Powertools",
+  "version": "2.0.3",
+  "author": "Lockeysama",
+  "homepage": "https://github.com/Lockeysama/agy-powertools-mods-focus-group",
+  "repository": "https://github.com/Lockeysama/agy-powertools-mods-focus-group",
+  "description": "Independent Follow-Up List (事项跟进) in the sidebar linked to all conversations, with Done state, pinned sorting, subtitle notes, and live status sync."
+}
