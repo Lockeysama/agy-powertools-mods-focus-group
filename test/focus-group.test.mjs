@@ -481,7 +481,7 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.1.5',
+        version: '2.2.0',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
@@ -501,6 +501,9 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(navItems.children[0], ptNode);
       assert.equal(navItems.children[navItems.children.length - 1], section);
       assert.equal(section.querySelector('[data-testid="ptmod-focus-group-count"]').textContent, '0');
+      assert.equal(section.querySelector('[data-testid="ptmod-focus-group-stat-high"]'), null);
+      assert.equal(section.querySelector('[data-testid="ptmod-focus-group-stat-waiting"]'), null);
+      assert.equal(section.querySelector('[data-testid="ptmod-focus-group-stats"]').getAttribute('title'), '暂无待跟进事项');
 
       const sharedMenu = doc.createElement('div');
       sharedMenu.setAttribute('role', 'menu');
@@ -573,6 +576,8 @@ describe('createFocusGroupRenderer v2', () => {
       const rail0 = item0.parentNode.querySelector('[data-testid="ptmod-focus-group-icon-rail"]');
       assert.equal(rail0.children.length, 1);
       assert.equal(rail0.children[0].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
+      assert.equal(section.querySelector('[data-testid="ptmod-focus-group-stat-waiting"]').textContent, '1');
+      assert.equal(section.querySelector('[data-testid="ptmod-focus-group-stat-high"]'), null);
 
       // Context menu inside follow-up list includes waiting-other toggle, priority, and category pills
       win.dispatchEvent({ type: 'contextmenu', target: item0, clientX: 80, clientY: 80, preventDefault() {}, stopPropagation() {} });
@@ -598,6 +603,14 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(rail0Final.children.length, 2);
       assert.equal(rail0Final.children[0].getAttribute('data-testid'), 'ptmod-focus-group-category-icon');
       assert.equal(rail0Final.children[1].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
+      assert.equal(section.querySelector('[data-testid="ptmod-focus-group-stat-high"]').textContent, '1');
+      assert.equal(section.querySelector('[data-testid="ptmod-focus-group-stat-waiting"]').textContent, '1');
+      const statsTitle = section.querySelector('[data-testid="ptmod-focus-group-stats"]').getAttribute('title');
+      assert.ok(statsTitle.includes('共 2 条待跟进'));
+      assert.ok(statsTitle.includes('置顶 1'));
+      assert.ok(statsTitle.includes('高优 1'));
+      assert.ok(statsTitle.includes('等待他人 1'));
+      assert.ok(statsTitle.includes('学习 1'));
 
       // Clicking hover Done button on conv-two hides it
       const doneBtns = section.querySelectorAll('[data-testid="ptmod-focus-group-done-btn"]');
@@ -706,7 +719,8 @@ describe('createFocusGroupRenderer v2', () => {
     assert.equal(toggleBtn.children[0].className, 'ptmod-focus-group-icon');
     assert.equal(toggleBtn.children[1].className, 'ptmod-focus-group-label');
     assert.equal(toggleBtn.children[2].className, 'ptmod-focus-group-chev');
-    assert.equal(toggleBtn.children[3].className, 'ptmod-focus-group-count');
+    assert.equal(toggleBtn.children[3].className, 'ptmod-focus-group-stats');
+    assert.ok(toggleBtn.children[3].querySelector('[data-testid="ptmod-focus-group-count"]'));
 
     renderer.dispose();
   });
@@ -922,6 +936,8 @@ describe('createFocusGroupRenderer v2', () => {
       assert.ok(styleText.includes('width: 16px;'));
       assert.ok(styleText.includes('border-radius: 4px;'));
       assert.equal(styleText.includes('margin-inline-start: 28px;'), false);
+      assert.ok(styleText.includes('.ptmod-focus-group-stats'));
+      assert.ok(styleText.includes('.ptmod-focus-group-stat-pill[data-tone="high"]'));
       assert.ok(styleText.includes('padding-inline-start: 4px;'));
 
       noteEl.dispatchEvent({ type: 'pointerenter' });
