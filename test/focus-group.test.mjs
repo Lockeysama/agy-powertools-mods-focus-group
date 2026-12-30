@@ -483,7 +483,7 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.2.1',
+        version: '2.2.2',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
@@ -622,9 +622,15 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(section.querySelectorAll('[data-testid="ptmod-focus-group-item"]').length, 1);
       assert.equal(section.querySelector('[data-testid="ptmod-focus-group-pin-divider"]'), null);
 
-      // Clicking item navigates
-      section.querySelector('[data-testid="ptmod-focus-group-item"]').click();
+      // Clicking item navigates and highlights synchronously (0ms) before location changes
+      const itemToClick = section.querySelector('[data-testid="ptmod-focus-group-item"]');
+      itemToClick.click();
+      assert.equal(itemToClick.getAttribute('aria-current'), 'page');
       assert.equal(win.location.assigned.includes('/c/conv-one'), true);
+
+      // Clicking native sidebar row switches aria-current synchronously (0ms)
+      win.dispatchEvent({ type: 'click', target: span2 });
+      assert.equal(itemToClick.getAttribute('aria-current'), null);
 
       renderer.dispose();
       assert.equal(doc.querySelector('[data-testid="ptmod-focus-group-section"]'), null);
@@ -735,6 +741,8 @@ describe('createFocusGroupRenderer v2', () => {
 
     const prevAdapter = globalThis.__agyNativeAdapter;
     let storeListener = null;
+    let routerResolvedCb = null;
+    let routerUnsubbed = false;
     let unsubscribed = false;
     let runningItems = [
       { id: 'conv-run', status: 'running', activeSubagents: 2 },
@@ -745,6 +753,12 @@ describe('createFocusGroupRenderer v2', () => {
     globalThis.__agyNativeAdapter = {
       runningConversations: () => runningItems,
       unreadConversations: () => unreadItems,
+      router: () => ({
+        subscribe: (eventName, cb) => {
+          if (eventName === 'onResolved') routerResolvedCb = cb;
+          return () => { routerUnsubbed = true; };
+        }
+      }),
       subscribeStore: cb => {
         storeListener = cb;
         return () => { unsubscribed = true; };
@@ -787,6 +801,13 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(byId('conv-wait').getAttribute('data-status'), 'idle');
       assert.equal(byId('conv-unread').getAttribute('data-status'), 'idle');
 
+      // Router onResolved updates aria-current immediately without polling
+      win.location.pathname = '/c/conv-run';
+      assert.equal(typeof routerResolvedCb, 'function');
+      routerResolvedCb();
+      assert.equal(byId('conv-run').getAttribute('aria-current'), 'page');
+      assert.equal(byId('conv-wait').getAttribute('aria-current'), null);
+
       delete globalThis.__agyNativeAdapter;
       const domRow = doc.createElement('div');
       domRow.setAttribute('data-testid', 'conversation-row-sidebar');
@@ -801,6 +822,7 @@ describe('createFocusGroupRenderer v2', () => {
 
       renderer.dispose();
       assert.equal(unsubscribed, true);
+      assert.equal(routerUnsubbed, true);
     } finally {
       globalThis.__agyNativeAdapter = prevAdapter;
     }
@@ -838,7 +860,7 @@ describe('createFocusGroupRenderer v2', () => {
       store.initBaseline({ baselineAt: 5000, entries: [{ id: 'old-chat', title: 'Old', createdAt: 1000, updatedAt: 1000 }] });
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.2.1',
+        version: '2.2.2',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'syncDirectory') return store.syncDirectory(params);
@@ -960,6 +982,7 @@ describe('createFocusGroupRenderer v2', () => {
       assert.ok(styleText.includes('.ptmod-focus-group-stat-pill[data-tone="high"]'));
       assert.ok(styleText.includes('.ptmod-focus-group-item[aria-current="page"],'));
       assert.ok(styleText.includes('box-shadow: inset 2px 0 0 var(--primary, #4285f4), inset -2px 0 0 var(--primary, #4285f4);'));
+      assert.ok(styleText.includes('transition: none;'));
       assert.ok(styleText.includes('padding-inline-start: 4px;'));
 
       noteEl.dispatchEvent({ type: 'pointerenter' });
