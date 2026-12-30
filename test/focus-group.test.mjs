@@ -481,7 +481,7 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.1.2',
+        version: '2.1.3',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
@@ -528,6 +528,10 @@ describe('createFocusGroupRenderer v2', () => {
       assert.ok(railOnlyPin);
       assert.equal(railOnlyPin.children.length, 1);
       assert.equal(railOnlyPin.children[0].getAttribute('data-testid'), 'ptmod-focus-group-pin-icon');
+      const pinSvg = railOnlyPin.children[0].querySelector('svg');
+      assert.ok(pinSvg);
+      assert.equal(pinSvg.getAttribute('fill'), 'none');
+      assert.ok(pinSvg.querySelectorAll('path').some(p => p.getAttribute('d') === 'M9 15l-4.5 4.5'));
 
       // Right-click done conversation #2 on reused menu -> join follow-up (done=false, pinned=false)
       win.dispatchEvent({ type: 'contextmenu', target: span2, clientX: 60, clientY: 60, preventDefault() {}, stopPropagation() {} });
