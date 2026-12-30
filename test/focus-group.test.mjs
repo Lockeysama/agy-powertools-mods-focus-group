@@ -118,7 +118,9 @@ describe('createFocusGroupStore v2', () => {
       assert.equal(store.getRecord('new-1').priority, 'medium');
       assert.equal(store.getRecord('new-1').category, 'learning');
 
-      // Same updatedAt keeps done=true; strictly newer updatedAt reopens to done=false (preserving note)
+      // Same updatedAt keeps done=true; stale lower updatedAt never regresses; strictly newer updatedAt reopens to done=false
+      store.setDone('new-1', true, { updatedAt: 100 });
+      assert.equal(store.getRecord('new-1').updatedAt, 5000);
       store.syncDirectory({ entries: [{ id: 'new-1', updatedAt: 5000 }] });
       assert.equal(store.getRecord('new-1').done, true);
       store.syncDirectory({ entries: [{ id: 'new-1', updatedAt: 7000 }] });
@@ -481,7 +483,7 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.2.0',
+        version: '2.2.1',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
@@ -836,10 +838,11 @@ describe('createFocusGroupRenderer v2', () => {
       store.initBaseline({ baselineAt: 5000, entries: [{ id: 'old-chat', title: 'Old', createdAt: 1000, updatedAt: 1000 }] });
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.0.0',
+        version: '2.2.1',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'syncDirectory') return store.syncDirectory(params);
+          if (method === 'setDone') return store.setDone(params.id, params.done, params);
           return { state: store.getState() };
         }
       });
@@ -868,6 +871,23 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(reopenedItems.length, 2);
       assert.equal(reopenedItems[0].getAttribute('data-conversation-id'), 'new-chat');
       assert.equal(reopenedItems[1].getAttribute('data-conversation-id'), 'old-chat');
+
+      // Regression test: single Done click succeeds even after directory updatedAtMs advances without re-rendering doneBtn
+      directoryById['new-chat'].updatedAtMs = 25000;
+      storeListener();
+      await new Promise(r => setTimeout(r, 120));
+      const newChatDoneBtn = doc.querySelectorAll('[data-testid="ptmod-focus-group-done-btn"]')[0];
+      newChatDoneBtn.click();
+      await new Promise(r => setTimeout(r, 20));
+      storeListener();
+      renderer.syncDirectoryFromHost({ allowDom: true, force: true });
+      await new Promise(r => setTimeout(r, 120));
+      assert.equal(store.getRecord('new-chat').done, true);
+      assert.equal(store.getRecord('new-chat').updatedAt, 25000);
+      assert.deepEqual(
+        doc.querySelectorAll('[data-testid="ptmod-focus-group-item"]').map(el => el.getAttribute('data-conversation-id')),
+        ['old-chat']
+      );
 
       renderer.dispose();
     } finally {
@@ -938,6 +958,8 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(styleText.includes('margin-inline-start: 28px;'), false);
       assert.ok(styleText.includes('.ptmod-focus-group-stats'));
       assert.ok(styleText.includes('.ptmod-focus-group-stat-pill[data-tone="high"]'));
+      assert.ok(styleText.includes('.ptmod-focus-group-item[aria-current="page"],'));
+      assert.ok(styleText.includes('box-shadow: inset 2px 0 0 var(--primary, #4285f4), inset -2px 0 0 var(--primary, #4285f4);'));
       assert.ok(styleText.includes('padding-inline-start: 4px;'));
 
       noteEl.dispatchEvent({ type: 'pointerenter' });

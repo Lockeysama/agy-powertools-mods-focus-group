@@ -1,6 +1,6 @@
 {
   "name": "agy-powertools-mods-focus-group",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Independent Follow-Up List (事项跟进) companion mod for Antigravity and Agy Powertools.",
   "type": "module",
   "private": true,
