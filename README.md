@@ -8,7 +8,7 @@
 
 ## 中文说明
 
-### 功能特性（v2.0.4）
+### 功能特性（v2.1.0）
 
 - **关联所有会话的「事项跟进」列表**：
   - 所有会话均拥有 `done` 状态：**新会话默认 `done: false`（自动显示在列表中）**；首次初始化基线时，**既有旧会话默认 `done: true`（隐藏）**。
@@ -20,6 +20,9 @@
 - **等待他人处理状态**：
   - 新增 `waitingOther` 状态，在 pinned 图标后以琥珀色时钟图标展示；悬停条目在 `完成 (✓)` 按钮前提供一键切换按钮，右键菜单也可切换。
   - 标记为 `Done` 时会自动清除 `waitingOther`。
+- **优先级颜色与分类图标**：
+  - 右键「事项跟进」条目可设置 **优先级（无 / 高[亮红] / 中[亮黄]）**：有副标题备注时着色在备注上，无备注时着色在主标题上。
+  - 支持标记 **个人会话（人物图标）/ 学习提升（书本图标）**，显示在 `pinned` 图标之前并与其保持一致对齐；副标题自动按前置图标数量对齐主标题文字左边缘。
 - **副标题备注 & 自动高度**：
   - 列表按实际条数自动变高（无内部滚动条）。
   - 右键「事项跟进」条目 →「添加/编辑备注」（或双击已有副标题）即可编辑备注，支持 `Enter` 保存、`Shift+Enter` 换行。
@@ -94,11 +97,12 @@ npm test
 
 An independently maintained Companion Mod for Antigravity 2.0 and [Agy Powertools](https://github.com/WhiteBr1ck/agy-powertools) that adds a standalone **Follow-Up List (`事项跟进`)** section in the sidebar linked to all conversations.
 
-### Highlights (v2.0.4)
+### Highlights (v2.1.0)
 
 - **Done state for every conversation**: New conversations default to `done: false` (shown automatically); pre-existing conversations default to `done: true` (hidden) via one-time baseline initialization; any non-archived conversation with a newer `updatedAt` automatically reopens to `done: false`.
 - **Focus pinning & sorting**: Pin any conversation to keep it at the top with a pin icon; both pinned and regular sections sort stably by `createdAt` descending (no jumping when conversations update).
 - **Waiting-on-others status**: Toggle a `waitingOther` clock badge displayed right after the pin icon via the hover button (placed right before Done) or context menu.
+- **Priority & category tags**: Set priority (`high` bright red / `medium` bright yellow / `none`) applied to the note (or main title when no note exists), and tag conversations as `personal` or `learning` with distinct icons aligned before the pin icon.
 - **Subtitle notes & auto-height**: The list expands automatically without internal scrolling. Add/edit notes via context menu or double-click. When a note exists, note/title typography swaps for quick scanning, left-aligns with the main title (excluding pin/waiting icons), truncates to a single line, and shows a full multi-line popover after hovering for 1 second.
 - **Live sync & native styling**: Samples native sidebar fonts, colors, sizes, and indentation, and syncs titles, `running`, `waiting`, `stopping`, and `unread` indicators in near real time.
 

@@ -108,6 +108,16 @@ describe('createFocusGroupStore v2', () => {
       store.setDone('new-1', true);
       assert.equal(store.getRecord('new-1').waitingOther, false);
 
+      // setPriority & setCategory validate values and persist across done/reopen
+      assert.equal(store.setPriority('new-1', 'high').updated, true);
+      assert.equal(store.setPriority('new-1', 'invalid').priority, '');
+      assert.equal(store.setCategory('new-1', 'learning').updated, true);
+      assert.equal(store.setCategory('new-1', 'other').category, '');
+      store.setCategory('new-1', 'learning');
+      store.setPriority('new-1', 'medium');
+      assert.equal(store.getRecord('new-1').priority, 'medium');
+      assert.equal(store.getRecord('new-1').category, 'learning');
+
       // Same updatedAt keeps done=true; strictly newer updatedAt reopens to done=false (preserving note)
       store.syncDirectory({ entries: [{ id: 'new-1', updatedAt: 5000 }] });
       assert.equal(store.getRecord('new-1').done, true);
@@ -471,11 +481,13 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.0.3',
+        version: '2.1.0',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
           if (method === 'setWaitingOther') return store.setWaitingOther(params.id, params.waitingOther, params);
+          if (method === 'setPriority') return store.setPriority(params.id, params.priority, params);
+          if (method === 'setCategory') return store.setCategory(params.id, params.category, params);
           if (method === 'setDone') return store.setDone(params.id, params.done, params);
           if (method === 'setNote') return store.setNote(params.id, params.note);
           if (method === 'setCollapsed') return store.setCollapsed(params.collapsed);
@@ -544,10 +556,28 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(top0.children[1].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
       assert.equal(top0.children[2].className, 'ptmod-focus-group-title');
 
-      // Context menu inside follow-up list includes waiting-other toggle
+      // Context menu inside follow-up list includes waiting-other toggle, priority, and category pills
       win.dispatchEvent({ type: 'contextmenu', target: item0, clientX: 80, clientY: 80, preventDefault() {}, stopPropagation() {} });
       assert.equal(doc.querySelector('[data-testid="ptmod-focus-group-menu-waiting"]').textContent, '取消等待他人处理');
-      doc.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {}, stopPropagation() {} });
+      doc.querySelector('[data-testid="ptmod-focus-group-priority-high"]').click();
+      await new Promise(r => setTimeout(r, 15));
+      assert.equal(store.getRecord('conv-one').priority, 'high');
+
+      const item0AfterPrio = section.querySelectorAll('[data-testid="ptmod-focus-group-item"]')[0];
+      assert.equal(item0AfterPrio.getAttribute('data-priority'), 'high');
+      win.dispatchEvent({ type: 'contextmenu', target: item0AfterPrio, clientX: 80, clientY: 80, preventDefault() {}, stopPropagation() {} });
+      doc.querySelector('[data-testid="ptmod-focus-group-category-learning"]').click();
+      await new Promise(r => setTimeout(r, 15));
+      assert.equal(store.getRecord('conv-one').category, 'learning');
+
+      const item0Final = section.querySelectorAll('[data-testid="ptmod-focus-group-item"]')[0];
+      assert.equal(item0Final.getAttribute('data-category'), 'learning');
+      assert.equal(item0Final.getAttribute('data-leading-icons'), '3');
+      const top0Final = item0Final.querySelector('.ptmod-focus-group-top');
+      assert.equal(top0Final.children[0].getAttribute('data-testid'), 'ptmod-focus-group-category-icon');
+      assert.equal(top0Final.children[1].getAttribute('data-testid'), 'ptmod-focus-group-pin-icon');
+      assert.equal(top0Final.children[2].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
+      assert.equal(top0Final.children[3].className, 'ptmod-focus-group-title');
 
       // Clicking hover Done button on conv-two hides it
       const doneBtns = section.querySelectorAll('[data-testid="ptmod-focus-group-done-btn"]');
@@ -857,13 +887,14 @@ describe('createFocusGroupRenderer v2', () => {
       const noteEl = doc.querySelector('[data-testid="ptmod-focus-group-note"]');
       assert.equal(noteEl.textContent, 'First line note Second line details');
 
-      // Swapped typography rules & subtitle alignment (17px = 1 icon, 34px = pin + waiting)
+      // Swapped typography rules, priority colors, and subtitle alignment (17px / 34px / 51px)
       assert.ok(styleText.includes('.ptmod-focus-group-item[data-has-note="true"] .ptmod-focus-group-title'));
       assert.ok(styleText.includes('.ptmod-focus-group-item[data-has-note="true"] .ptmod-focus-group-note'));
+      assert.ok(styleText.includes('[data-priority="high"][data-has-note="true"] .ptmod-focus-group-note'));
+      assert.ok(styleText.includes('[data-priority="medium"]:not([data-has-note="true"]) .ptmod-focus-group-title'));
       assert.ok(styleText.includes('margin-inline-start: 17px;'));
-      assert.ok(styleText.includes('max-width: calc(100% - 17px);'));
       assert.ok(styleText.includes('margin-inline-start: 34px;'));
-      assert.ok(styleText.includes('max-width: calc(100% - 34px);'));
+      assert.ok(styleText.includes('margin-inline-start: 51px;'));
 
       noteEl.dispatchEvent({ type: 'pointerenter' });
       await new Promise(r => setTimeout(r, 20));
@@ -944,7 +975,9 @@ describe('createCdpHost v2 RPC integration', () => {
       sendBinding('r3', 'setPinned', { id: 'old-a', pinned: true, updatedAt: 900 });
       sendBinding('r4', 'setNote', { id: 'old-a', note: 'Pinned note' });
       sendBinding('r5', 'setWaitingOther', { id: 'old-a', waitingOther: true });
-      sendBinding('r6', 'setDone', { id: 'new-b', done: true });
+      sendBinding('r6', 'setPriority', { id: 'old-a', priority: 'high' });
+      sendBinding('r7', 'setCategory', { id: 'old-a', category: 'personal' });
+      sendBinding('r8', 'setDone', { id: 'new-b', done: true });
 
       await new Promise(r => setTimeout(r, 25));
 
@@ -952,11 +985,13 @@ describe('createCdpHost v2 RPC integration', () => {
       assert.deepEqual(reloaded.getState().items.map(i => i.id), ['old-a']);
       assert.equal(reloaded.getRecord('old-a').pinned, true);
       assert.equal(reloaded.getRecord('old-a').waitingOther, true);
+      assert.equal(reloaded.getRecord('old-a').priority, 'high');
+      assert.equal(reloaded.getRecord('old-a').category, 'personal');
       assert.equal(reloaded.getRecord('old-a').note, 'Pinned note');
       assert.equal(reloaded.getRecord('new-b').done, true);
 
       const replies = evalCalls.filter(c => c.contextId === 7);
-      assert.equal(replies.length, 6);
+      assert.equal(replies.length, 8);
       await host.stop();
     } finally {
       rmSync(dir, { recursive: true, force: true });
