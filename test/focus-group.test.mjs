@@ -481,7 +481,7 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.1.1',
+        version: '2.1.2',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
@@ -526,15 +526,8 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(section.querySelector('[data-testid="ptmod-focus-group-count"]').textContent, '1');
       const railOnlyPin = section.querySelector('[data-testid="ptmod-focus-group-icon-rail"]');
       assert.ok(railOnlyPin);
-      assert.equal(railOnlyPin.children.length, 3);
-      assert.equal(railOnlyPin.children[0].getAttribute('data-slot'), 'category');
-      assert.equal(railOnlyPin.children[0].children.length, 0);
-      assert.equal(railOnlyPin.children[0].getAttribute('aria-hidden'), 'true');
-      assert.equal(railOnlyPin.children[1].getAttribute('data-slot'), 'pinned');
-      assert.equal(railOnlyPin.children[1].children[0].getAttribute('data-testid'), 'ptmod-focus-group-pin-icon');
-      assert.equal(railOnlyPin.children[2].getAttribute('data-slot'), 'waiting');
-      assert.equal(railOnlyPin.children[2].children.length, 0);
-      assert.equal(railOnlyPin.children[2].getAttribute('aria-hidden'), 'true');
+      assert.equal(railOnlyPin.children.length, 1);
+      assert.equal(railOnlyPin.children[0].getAttribute('data-testid'), 'ptmod-focus-group-pin-icon');
 
       // Right-click done conversation #2 on reused menu -> join follow-up (done=false, pinned=false)
       win.dispatchEvent({ type: 'contextmenu', target: span2, clientX: 60, clientY: 60, preventDefault() {}, stopPropagation() {} });
@@ -547,6 +540,10 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(items.length, 2);
       assert.equal(items[0].getAttribute('data-conversation-id'), 'conv-one');
       assert.equal(items[1].getAttribute('data-conversation-id'), 'conv-two');
+      const railEmpty = items[1].querySelector('[data-testid="ptmod-focus-group-icon-rail"]');
+      assert.ok(railEmpty);
+      assert.equal(railEmpty.children.length, 0);
+      assert.equal(railEmpty.getAttribute('aria-hidden'), 'true');
 
       // Hover actions order: [pin-btn, waiting-btn, done-btn]
       const actions0 = section.querySelectorAll('.ptmod-focus-group-actions')[0];
@@ -567,10 +564,9 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(top0.children[1].className, 'ptmod-focus-group-title');
       assert.equal(top0.children[2].className, 'ptmod-focus-group-status');
       const rail0 = top0.children[0];
-      assert.equal(rail0.children.length, 3);
-      assert.equal(rail0.children[0].children.length, 0);
-      assert.equal(rail0.children[1].children[0].getAttribute('data-testid'), 'ptmod-focus-group-pin-icon');
-      assert.equal(rail0.children[2].children[0].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
+      assert.equal(rail0.children.length, 2);
+      assert.equal(rail0.children[0].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
+      assert.equal(rail0.children[1].getAttribute('data-testid'), 'ptmod-focus-group-pin-icon');
 
       // Context menu inside follow-up list includes waiting-other toggle, priority, and category pills
       win.dispatchEvent({ type: 'contextmenu', target: item0, clientX: 80, clientY: 80, preventDefault() {}, stopPropagation() {} });
@@ -595,9 +591,9 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(top0Final.children[2].className, 'ptmod-focus-group-status');
       const rail0Final = top0Final.children[0];
       assert.equal(rail0Final.children.length, 3);
-      assert.equal(rail0Final.children[0].children[0].getAttribute('data-testid'), 'ptmod-focus-group-category-icon');
-      assert.equal(rail0Final.children[1].children[0].getAttribute('data-testid'), 'ptmod-focus-group-pin-icon');
-      assert.equal(rail0Final.children[2].children[0].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
+      assert.equal(rail0Final.children[0].getAttribute('data-testid'), 'ptmod-focus-group-category-icon');
+      assert.equal(rail0Final.children[1].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
+      assert.equal(rail0Final.children[2].getAttribute('data-testid'), 'ptmod-focus-group-pin-icon');
 
       // Clicking hover Done button on conv-two hides it
       const doneBtns = section.querySelectorAll('[data-testid="ptmod-focus-group-done-btn"]');
@@ -907,14 +903,16 @@ describe('createFocusGroupRenderer v2', () => {
       const noteEl = doc.querySelector('[data-testid="ptmod-focus-group-note"]');
       assert.equal(noteEl.textContent, 'First line note Second line details');
 
-      // Swapped typography rules, priority colors, and fixed 3-column icon rail alignment (47px)
+      // Swapped typography rules, priority colors, and compact right-aligned icon rail (41px)
       assert.ok(styleText.includes('.ptmod-focus-group-item[data-has-note="true"] .ptmod-focus-group-title'));
       assert.ok(styleText.includes('.ptmod-focus-group-item[data-has-note="true"] .ptmod-focus-group-note'));
       assert.ok(styleText.includes('[data-priority="high"][data-has-note="true"] .ptmod-focus-group-note'));
       assert.ok(styleText.includes('[data-priority="medium"]:not([data-has-note="true"]) .ptmod-focus-group-title'));
       assert.ok(styleText.includes('.ptmod-focus-group-icon-rail'));
-      assert.ok(styleText.includes('grid-template-columns: repeat(3, 12px);'));
-      assert.ok(styleText.includes('margin-inline-start: 47px;'));
+      assert.ok(styleText.includes('justify-content: flex-end;'));
+      assert.ok(styleText.includes('width: 37px;'));
+      assert.ok(styleText.includes('margin-inline-start: 41px;'));
+      assert.ok(styleText.includes('padding-inline-start: 4px;'));
 
       noteEl.dispatchEvent({ type: 'pointerenter' });
       await new Promise(r => setTimeout(r, 20));
