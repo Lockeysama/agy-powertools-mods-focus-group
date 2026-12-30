@@ -481,7 +481,7 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.1.4',
+        version: '2.1.5',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
@@ -528,6 +528,7 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(section.querySelector('[data-testid="ptmod-focus-group-item"]').getAttribute('data-pinned'), 'true');
       const railOnlyPin = section.querySelector('[data-testid="ptmod-focus-group-icon-rail"]');
       assert.ok(railOnlyPin);
+      assert.equal(railOnlyPin.parentNode.className, 'ptmod-focus-group-row');
       assert.equal(railOnlyPin.children.length, 0);
       assert.equal(railOnlyPin.getAttribute('aria-hidden'), 'true');
       const pinBtnSvg = section.querySelector('[data-testid="ptmod-focus-group-pin-btn"] svg');
@@ -547,7 +548,7 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(items[0].getAttribute('data-conversation-id'), 'conv-one');
       assert.equal(items[1].getAttribute('data-conversation-id'), 'conv-two');
       assert.ok(section.querySelector('[data-testid="ptmod-focus-group-pin-divider"]'));
-      const railEmpty = items[1].querySelector('[data-testid="ptmod-focus-group-icon-rail"]');
+      const railEmpty = items[1].parentNode.querySelector('[data-testid="ptmod-focus-group-icon-rail"]');
       assert.ok(railEmpty);
       assert.equal(railEmpty.children.length, 0);
       assert.equal(railEmpty.getAttribute('aria-hidden'), 'true');
@@ -566,11 +567,10 @@ describe('createFocusGroupRenderer v2', () => {
       const item0 = section.querySelectorAll('[data-testid="ptmod-focus-group-item"]')[0];
       assert.equal(item0.getAttribute('data-waiting-other'), 'true');
       const top0 = item0.querySelector('.ptmod-focus-group-top');
-      assert.equal(top0.children.length, 3);
-      assert.equal(top0.children[0].getAttribute('data-testid'), 'ptmod-focus-group-icon-rail');
-      assert.equal(top0.children[1].className, 'ptmod-focus-group-title');
-      assert.equal(top0.children[2].className, 'ptmod-focus-group-status');
-      const rail0 = top0.children[0];
+      assert.equal(top0.children.length, 2);
+      assert.equal(top0.children[0].className, 'ptmod-focus-group-title');
+      assert.equal(top0.children[1].className, 'ptmod-focus-group-status');
+      const rail0 = item0.parentNode.querySelector('[data-testid="ptmod-focus-group-icon-rail"]');
       assert.equal(rail0.children.length, 1);
       assert.equal(rail0.children[0].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
 
@@ -591,11 +591,10 @@ describe('createFocusGroupRenderer v2', () => {
       const item0Final = section.querySelectorAll('[data-testid="ptmod-focus-group-item"]')[0];
       assert.equal(item0Final.getAttribute('data-category'), 'learning');
       const top0Final = item0Final.querySelector('.ptmod-focus-group-top');
-      assert.equal(top0Final.children.length, 3);
-      assert.equal(top0Final.children[0].getAttribute('data-testid'), 'ptmod-focus-group-icon-rail');
-      assert.equal(top0Final.children[1].className, 'ptmod-focus-group-title');
-      assert.equal(top0Final.children[2].className, 'ptmod-focus-group-status');
-      const rail0Final = top0Final.children[0];
+      assert.equal(top0Final.children.length, 2);
+      assert.equal(top0Final.children[0].className, 'ptmod-focus-group-title');
+      assert.equal(top0Final.children[1].className, 'ptmod-focus-group-status');
+      const rail0Final = item0Final.parentNode.querySelector('[data-testid="ptmod-focus-group-icon-rail"]');
       assert.equal(rail0Final.children.length, 2);
       assert.equal(rail0Final.children[0].getAttribute('data-testid'), 'ptmod-focus-group-category-icon');
       assert.equal(rail0Final.children[1].getAttribute('data-testid'), 'ptmod-focus-group-waiting-icon');
@@ -909,17 +908,20 @@ describe('createFocusGroupRenderer v2', () => {
       const noteEl = doc.querySelector('[data-testid="ptmod-focus-group-note"]');
       assert.equal(noteEl.textContent, 'First line note Second line details');
 
-      // Swapped typography rules, priority colors, pinned blue tint/divider, and compact 2-icon rail (28px)
+      // Swapped typography rules, priority colors, pinned blue tint/divider, and external 16x16 badge rail
       assert.ok(styleText.includes('.ptmod-focus-group-item[data-has-note="true"] .ptmod-focus-group-title'));
       assert.ok(styleText.includes('.ptmod-focus-group-item[data-has-note="true"] .ptmod-focus-group-note'));
       assert.ok(styleText.includes('[data-priority="high"][data-has-note="true"] .ptmod-focus-group-note'));
       assert.ok(styleText.includes('[data-priority="medium"]:not([data-has-note="true"]) .ptmod-focus-group-title'));
       assert.ok(styleText.includes('.ptmod-focus-group-item[data-pinned="true"]'));
       assert.ok(styleText.includes('.ptmod-focus-group-pin-divider'));
+      assert.ok(styleText.includes('margin: 4px 6px 4px 39px;'));
       assert.ok(styleText.includes('.ptmod-focus-group-icon-rail'));
       assert.ok(styleText.includes('justify-content: flex-end;'));
-      assert.ok(styleText.includes('width: 24px;'));
-      assert.ok(styleText.includes('margin-inline-start: 28px;'));
+      assert.ok(styleText.includes('width: 35px;'));
+      assert.ok(styleText.includes('width: 16px;'));
+      assert.ok(styleText.includes('border-radius: 4px;'));
+      assert.equal(styleText.includes('margin-inline-start: 28px;'), false);
       assert.ok(styleText.includes('padding-inline-start: 4px;'));
 
       noteEl.dispatchEvent({ type: 'pointerenter' });
