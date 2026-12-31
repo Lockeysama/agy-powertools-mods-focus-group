@@ -483,7 +483,7 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.2.2',
+        version: '2.3.0',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
@@ -749,10 +749,18 @@ describe('createFocusGroupRenderer v2', () => {
       { id: 'conv-wait', status: 'waiting', activeSubagents: 0 }
     ];
     let unreadItems = [{ id: 'conv-unread' }];
+    const unreadCalls = [];
 
     globalThis.__agyNativeAdapter = {
       runningConversations: () => runningItems,
       unreadConversations: () => unreadItems,
+      setConversationUnread: async (id, nextUnread) => {
+        unreadCalls.push([id, nextUnread]);
+        unreadItems = nextUnread
+          ? [...unreadItems.filter(item => item.id !== id), { id }]
+          : unreadItems.filter(item => item.id !== id);
+        return { ok: true, unread: nextUnread };
+      },
       router: () => ({
         subscribe: (eventName, cb) => {
           if (eventName === 'onResolved') routerResolvedCb = cb;
@@ -800,6 +808,24 @@ describe('createFocusGroupRenderer v2', () => {
       assert.equal(byId('conv-run').querySelector('[data-testid="ptmod-focus-group-status-badge"]').textContent, '停止中');
       assert.equal(byId('conv-wait').getAttribute('data-status'), 'idle');
       assert.equal(byId('conv-unread').getAttribute('data-status'), 'idle');
+
+      // Right-click menu toggles native unread/read via __agyNativeAdapter.setConversationUnread
+      win.dispatchEvent({ type: 'contextmenu', target: byId('conv-wait'), clientX: 80, clientY: 80, preventDefault() {}, stopPropagation() {} });
+      const markUnreadBtn = doc.querySelector('[data-testid="ptmod-focus-group-menu-unread"]');
+      assert.equal(markUnreadBtn.textContent, '标为未读');
+      markUnreadBtn.click();
+      await new Promise(r => setTimeout(r, 20));
+      assert.deepEqual(unreadCalls[unreadCalls.length - 1], ['conv-wait', true]);
+      assert.equal(byId('conv-wait').getAttribute('data-status'), 'unread');
+      assert.ok(byId('conv-wait').querySelector('[data-testid="ptmod-focus-group-unread-dot"]'));
+
+      win.dispatchEvent({ type: 'contextmenu', target: byId('conv-wait'), clientX: 80, clientY: 80, preventDefault() {}, stopPropagation() {} });
+      const markReadBtn = doc.querySelector('[data-testid="ptmod-focus-group-menu-unread"]');
+      assert.equal(markReadBtn.textContent, '标为已读');
+      markReadBtn.click();
+      await new Promise(r => setTimeout(r, 20));
+      assert.deepEqual(unreadCalls[unreadCalls.length - 1], ['conv-wait', false]);
+      assert.equal(byId('conv-wait').getAttribute('data-status'), 'idle');
 
       // Router onResolved updates aria-current immediately without polling
       win.location.pathname = '/c/conv-run';
@@ -860,7 +886,7 @@ describe('createFocusGroupRenderer v2', () => {
       store.initBaseline({ baselineAt: 5000, entries: [{ id: 'old-chat', title: 'Old', createdAt: 1000, updatedAt: 1000 }] });
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.2.2',
+        version: '2.3.0',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'syncDirectory') return store.syncDirectory(params);
