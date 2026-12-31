@@ -483,7 +483,7 @@ describe('createFocusGroupRenderer v2', () => {
       globalThis.__agyPowertools = { settings: { enabled: true } };
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.3.0',
+        version: '2.3.1',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'setPinned') return store.setPinned(params.id, params.pinned, params);
@@ -886,7 +886,7 @@ describe('createFocusGroupRenderer v2', () => {
       store.initBaseline({ baselineAt: 5000, entries: [{ id: 'old-chat', title: 'Old', createdAt: 1000, updatedAt: 1000 }] });
 
       const renderer = createFocusGroupRenderer(doc, win, {
-        version: '2.3.0',
+        version: '2.3.1',
         initialState: store.getState(),
         onRpc: (method, params) => {
           if (method === 'syncDirectory') return store.syncDirectory(params);
@@ -988,7 +988,11 @@ describe('createFocusGroupRenderer v2', () => {
       const updatedItem = doc.querySelector('[data-testid="ptmod-focus-group-item"]');
       assert.equal(updatedItem.getAttribute('data-has-note'), 'true');
       const noteEl = doc.querySelector('[data-testid="ptmod-focus-group-note"]');
-      assert.equal(noteEl.textContent, 'First line note Second line details');
+      assert.equal(noteEl.textContent, 'First line note\nSecond line details');
+      const noteRule = styleText.match(/(?:^|\n)\s*\.ptmod-focus-group-note\s*\{[^}]*\}/)?.[0] || '';
+      assert.ok(noteRule.includes('white-space: pre-wrap;'));
+      assert.ok(noteRule.includes('word-break: break-word;'));
+      assert.equal(noteRule.includes('white-space: nowrap;'), false);
 
       // Swapped typography rules, priority colors, pinned blue tint/divider, and external 16x16 badge rail
       assert.ok(styleText.includes('.ptmod-focus-group-item[data-has-note="true"] .ptmod-focus-group-title'));
